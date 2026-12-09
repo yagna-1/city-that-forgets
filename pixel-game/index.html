@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The City That Forgets — Council Replay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Fira+Sans:wght@400;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#10131a; --panel:#171c28; --panel2:#1e2536; --line:#39445f;
+    --paper:#f2ecd8; --muted:#a7b0c2; --amber:#e8a91c; --teal:#2e7f86; --brick:#d96a5a; --green:#7fc97f;
+    --sans:"Fira Sans",system-ui,-apple-system,sans-serif;
+    --mono:"Fira Code",ui-monospace,SFMono-Regular,monospace;
+    --serif:"Newsreader",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--ink);color:var(--paper);font-family:var(--sans);min-height:100vh}
+  .app{max-width:1560px;margin:0 auto;padding:14px 16px 20px}
+  header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;justify-content:space-between;padding:4px 2px 12px;border-bottom:2px solid var(--line)}
+  h1{font-family:var(--serif);font-size:26px;font-weight:600;margin:0;line-height:1.1}
+  .subtitle{color:var(--muted);font-size:13.5px;margin-top:2px}
+  .headctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  select,button{font-family:var(--sans);font-size:14px;color:var(--paper);background:var(--panel2);border:2px solid var(--line);border-radius:6px}
+  select{padding:8px 10px;max-width:340px}
+  button{min-height:44px;padding:8px 14px;cursor:pointer}
+  button:hover{background:#28324c}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .stats{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--panel);border:1.5px solid var(--line);border-radius:6px;padding:6px 10px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .chip b{color:var(--paper)}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:16px;margin-top:14px;align-items:start}
+  @media (max-width:980px){ main{grid-template-columns:1fr} }
+  #stageWrap{position:relative;width:100%;aspect-ratio:16/9;background:#1d2b3a;border:3px solid var(--line);border-radius:8px;overflow:hidden}
+  #pixiMount{position:absolute;inset:0}
+  #pixiMount canvas{width:100%!important;height:100%!important;display:block}
+  /* Dialogue bar lives in its own reserved band ABOVE the stage —
+     it never overlays the scene, at any width or camera zoom. */
+  #subtitle{
+    width:100%;min-height:92px;margin-bottom:12px;
+    background:rgba(10,13,20,.92);border:2px solid var(--amber);border-radius:8px;
+    padding:12px 18px 14px;
+  }
+  #subtitle .who{font-family:var(--mono);font-weight:700;font-size:15px;color:var(--amber)}
+  #subtitle .meta{display:block;font-family:var(--sans);font-weight:600;font-size:12.5px;color:var(--muted);margin-top:1px}
+  #subtitle .line{display:block;font-size:18.5px;line-height:1.5;margin-top:5px;color:var(--paper)}
+  #roundBadge{
+    position:absolute;top:12px;left:14px;z-index:5;background:rgba(10,13,20,.88);
+    border:2px solid var(--line);border-radius:6px;padding:5px 12px;
+    font-family:var(--mono);font-size:13px;color:var(--paper);
+  }
+  .transport{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  .transport .spacer{flex:1}
+  #timecode{font-family:var(--mono);font-size:13px;color:var(--muted);min-width:170px;text-align:right}
+  .scrubwrap{position:relative;margin-top:10px;padding:0 2px}
+  #scrub{width:100%;height:28px;accent-color:var(--amber);cursor:pointer;margin:0}
+  #markers{position:relative;height:18px;margin-top:1px}
+  .marker{
+    position:absolute;top:0;width:14px;height:14px;min-height:0;padding:0;border-radius:3px;
+    transform:translateX(-50%);border:1.5px solid #10131a;cursor:pointer;
+  }
+  .marker.round{background:#8fa3bf}
+  .marker.project{background:var(--amber)}
+  .marker.failure{background:var(--brick)}
+  .marker:hover{transform:translateX(-50%) scale(1.25)}
+  aside{
+    background:var(--panel);border:2px solid var(--line);border-radius:8px;
+    display:flex;flex-direction:column;max-height:calc(100vh - 190px);min-height:320px;
+  }
+  @media (max-width:980px){ aside{max-height:46vh} }
+  aside .ahead{padding:12px 14px 8px;border-bottom:1.5px solid var(--line)}
+  aside h2{font-family:var(--serif);font-size:19px;margin:0;font-weight:600}
+  aside .asub{color:var(--muted);font-size:12px;margin-top:2px}
+  #transcript{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+  .titem{
+    display:block;flex:0 0 auto;text-align:left;min-height:0;height:auto;padding:8px 10px;border-radius:5px;background:transparent;
+    border:1.5px solid transparent;border-left:4px solid var(--line);font-size:13px;line-height:1.4;width:100%;
+  }
+  .titem:hover{background:var(--panel2)}
+  .titem.active{background:#28324c;border-color:var(--amber)}
+  .titem .who{font-family:var(--mono);font-weight:700;font-size:12.5px;color:var(--amber)}
+  .titem .meta{color:var(--muted);font-size:11.5px}
+  .titem.log{border-left-color:#5a6a86;color:var(--muted);font-size:12px}
+  .titem.project{border-left-color:var(--amber);background:rgba(232,169,28,.10)}
+  .titem.failure{border-left-color:var(--brick)}
+  .finalcard{border:2px solid var(--amber);border-radius:6px;padding:12px;margin:8px 4px;font-size:13px;line-height:1.55;background:rgba(232,169,28,.08)}
+  footer{color:var(--muted);font-size:12.5px;margin-top:14px;line-height:1.55}
+  kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-family:var(--mono);font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>The City That Forgets — Council Replay</h1>
+      <div class="subtitle">The recorded council experiment, acted out word for word. Thirteen model agents, eight rounds, three projects built.</div>
+    </div>
+    <div class="headctl">
+      <label for="episodeSel" style="font-size:13px;color:var(--muted)">Episode</label>
+      <select id="episodeSel" aria-label="Episode"></select>
+    </div>
+    <div class="stats" id="stats">
+      <span class="chip">round <b id="stRound">–</b></span>
+      <span class="chip">population <b id="stPop">–</b></span>
+      <span class="chip">treasury <b id="stTreasury">–</b></span>
+      <span class="chip">wellbeing <b id="stWellbeing">–</b></span>
+      <span class="chip">trust <b id="stTrust">–</b></span>
+    </div>
+  </header>
+
+  <main>
+    <section aria-label="Replay stage and transport">
+      <div id="subtitle" role="status" aria-live="polite">
+        <span class="who" id="subWho">🎬 Council Replay</span>
+        <span class="meta" id="subMeta">Press Play · scrub · or step</span>
+        <span class="line" id="subLine">Every spoken line appears here, word for word from the recorded traces — the stage stays completely clear.</span>
+      </div>
+      <div id="stageWrap" tabindex="0" aria-label="Pixel council chamber. Use transport controls or arrow keys to step through the recording.">
+        <div id="pixiMount"></div>
+        <div id="roundBadge">loading…</div>
+      </div>
+
+      <div class="transport">
+        <button id="playBtn" type="button" aria-label="Play or pause replay">▶ Play</button>
+        <button id="prevBtn" type="button" aria-label="Previous event">⏮ Prev</button>
+        <button id="nextBtn" type="button" aria-label="Next event">Step ⏭</button>
+        <button id="restartBtn" type="button" aria-label="Restart replay">↺ Restart</button>
+        <span class="spacer"></span>
+        <label style="font-size:13px;color:var(--muted)">Speed
+          <select id="speedSel" aria-label="Playback speed">
+            <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+          </select>
+        </label>
+        <span id="timecode">event 0/0</span>
+      </div>
+
+      <div class="scrubwrap">
+        <input id="scrub" type="range" min="-1" max="0" step="1" value="-1" aria-label="Scrub replay timeline">
+        <div id="markers" aria-label="Timeline markers: rounds, completed projects, failures"></div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:4px">
+        Keyboard: <kbd>Space</kbd> play/pause · <kbd>←</kbd>/<kbd>→</kbd> step event · <kbd>Home</kbd> restart.
+        Scrubbing rebuilds the exact scene state at that event — proposals, buildings, positions.
+      </div>
+    </section>
+
+    <aside aria-label="Discussion transcript">
+      <div class="ahead">
+        <h2>Discussion transcript</h2>
+        <div class="asub">Every line verbatim from the recorded traces. Select any line to jump there.</div>
+      </div>
+      <div id="transcript"></div>
+    </aside>
+  </main>
+
+  <footer>
+    Sources: <span style="font-family:var(--mono)">runs/council.jsonl</span> (cooperative pilot, seed 7) and
+    <span style="font-family:var(--mono)">runs/council-role-sweep-20261208.jsonl</span> (13-seed role rotation).
+    Roles rotate by seed; messages arrive in the recorded order and projects complete in their recorded rounds.
+    Rendered with PixiJS (WebGL sprites/camera) and GSAP (motion). This is a replay viewer only — nothing here can be played or altered.
+  </footer>
+</div>
+
+<script src="/vendor/pixi.min.js"></script>
+<script src="/vendor/gsap.min.js"></script>
+<script type="module">
+"use strict";
+/* ================================================================
+   Council Replay — visual replay of the recorded experiment.
+   PixiJS renders the chamber/sprites/camera; GSAP drives walks,
+   camera moves and build animations. Playback is a deterministic
+   function of the event list: seek(i) rebuilds the exact scene
+   state (seats, signs, buildings, round metrics) for event i.
+   ================================================================ */
+const W = 1280, H = 720;
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PODIUM = { x: 640, y: 355 };
+const DISTRICT_POINTS = {
+  "Northbank": { x: 210, y: 300 },
+  "Riverside": { x: 210, y: 560 },
+  "Old Town": { x: 1070, y: 300 },
+  "Southbank": { x: 1070, y: 560 },
+};
+const ROLE_POSTS = {
+  mayor:      { x: 640, y: 288, row: "back" },
+  treasury:   { x: 510, y: 288, row: "back" },
+  health:     { x: 140, y: 288, row: "back" },
+  water:      { x: 270, y: 288, row: "back" },
+  energy:     { x: 400, y: 288, row: "back" },
+  sanitation: { x: 770, y: 288, row: "back" },
+  mobility:   { x: 900, y: 288, row: "back" },
+  housing:    { x: 1030, y: 288, row: "back" },
+  elders:     { x: 210, y: 472, row: "front" },
+  education:  { x: 360, y: 472, row: "front" },
+  food:       { x: 510, y: 472, row: "front" },
+  community:  { x: 770, y: 472, row: "front" },
+  small_business: { x: 920, y: 472, row: "front" },
+  // any other role falls back to a front-row seat by index
+};
+const SHIRTS = ["#c94f5e", "#4f7ac9", "#53a86b", "#c98a3f", "#8a5fc9", "#3fa6a0", "#c95f8a", "#7a9a3f", "#b85c3f", "#5f8aa8", "#a83f6a", "#3f8a5a", "#6a7ac9"];
+const SKINS = ["#f0c8a0", "#e8b88a", "#c98a5a", "#8a5a3b", "#6b4429"];
+const HAIRS = ["#232323", "#4a2f1b", "#7a4a21", "#141414", "#5a3a1b"];
+
+/* ---------------- Pixi setup ---------------- */
+const mount = document.getElementById("pixiMount");
+const app = new PIXI.Application();
+await app.init({ width: W, height: H, backgroundColor: 0x22344a, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true });
+mount.appendChild(app.canvas);
+const world = new PIXI.Container();
+app.stage.addChild(world);
+const projectLayer = new PIXI.Container();
+const actorLayer = new PIXI.Container();
+world.addChild(projectLayer, actorLayer);
+
+/* ---------------- helpers ---------------- */
+function textObj(str, size, color, weight, align) {
+  const t = new PIXI.Text({
+    text: str,
+    style: {
+      fontFamily: "'Fira Sans', system-ui, sans-serif",
+      fontSize: size, fontWeight: weight || 600, fill: color,
+      align: align || "center",
+      stroke: { color: 0x10131a, width: Math.max(2, size / 6) },
+    },
+  });
+  t.resolution = 2;
+  return t;
+}
+function rect(g, x, y, w, h, fill) { g.rect(x, y, w, h); g.fill({ color: fill }); return g; }
+function rrect(g, x, y, w, h, r, fill) { g.roundRect(x, y, w, h, r); g.fill({ color: fill }); return g; }
+function tags(str, arr) { return arr.reduce((a, n) => a + n[0] + n[1], 0); }
+
+/* character sprite textures (two walk frames, 48x64 pixel art) */
+function charTexture(shirt, skin, hair, hat, frame) {
+  const c = document.createElement("canvas");
+  c.width = 48; c.height = 64;
+  const x = c.getContext("2d");
+  const u = 4;
+  const R = (cx, cy, w, h, col) => { x.fillStyle = col; x.fillRect(cx * u, cy * u, w * u, h * u); };
+  // legs / shoes (frame 0: stride apart, frame 1: passing)
+  if (frame === 0) { R(3, 11, 2, 4, "#33333f"); R(7, 11, 2, 4, "#33333f"); R(2, 15, 3, 1, "#1c1c22"); R(7, 15, 3, 1, "#1c1c22"); }
+  else { R(4, 11, 2, 4, "#33333f"); R(6, 11, 2, 4, "#33333f"); R(3, 15, 3, 1, "#1c1c22"); R(6, 15, 3, 1, "#1c1c22"); }
+  // torso + arms
+  R(3, 6, 6, 5, shirt);
+  const armY = frame === 0 ? 0 : 1;
+  R(1, 6 + armY, 2, 4, shirt); R(9, 6 + (1 - armY), 2, 4, shirt);
+  R(1, 10 + armY, 2, 1, skin); R(9, 10 + (1 - armY), 2, 1, skin);
+  // head + eyes
+  R(4, 2, 4, 4, skin);
+  x.fillStyle = "#191922"; x.fillRect(5 * u, 4 * u, u, u); x.fillRect(7 * u, 4 * u, u, u);
+  // hair / hat
+  if (hat === "hard") { R(3, 1, 6, 1, "#ffd23f"); R(4, 0, 4, 1, "#ffd23f"); }
+  else if (hat === "cap") { R(3, 1, 6, 1, "#31435c"); R(8, 2, 2, 1, "#31435c"); }
+  else { R(3, 1, 6, 1, hair); R(3, 2, 1, 2, hair); R(8, 2, 1, 2, hair); }
+  const t = PIXI.Texture.from(c); // Pixi v8: CanvasTexture constructor was removed
+  try { t.source.scaleMode = "nearest"; } catch (e) { /* older/newer API differences are cosmetic */ }
+  return t;
+}
+function makeTag(textStr) {
+  const g = new PIXI.Graphics();
+  const t = textObj(textStr, 15, 0xffffff, 700);
+  t.anchor.set(0.5, 0);
+  const wrap = new PIXI.Container();
+  wrap.addChild(g, t);
+  function redraw(active) {
+    const w = t.width + 18, h = 27;
+    g.clear();
+    g.roundRect(-w / 2, 0, w, h, 6); g.fill({ color: active ? 0xe8a91c : 0x10131a });
+    g.roundRect(-w / 2, 0, w, h, 6); g.stroke({ width: 2, color: active ? 0x10131a : 0x5a6a86 });
+    t.style.fill = active ? 0x10131a : 0xffffff;
+    t.position.set(0, 4);
+  }
+  redraw(false);
+  wrap.redraw = redraw;
+  return wrap;
+}
+
+/* ---------------- scene ---------------- */
+function makePlate(label, x, y, accent) {
+  const g = new PIXI.Graphics();
+  const t = textObj(label, 17, 0xf2ecd8, 700, "left");
+  const w = t.width + 30, h = 28;
+  g.roundRect(-w / 2, 0, w, h, 6); g.fill({ color: 0x10131a, alpha: 0.92 });
+  g.roundRect(-w / 2, 0, w, h, 6); g.stroke({ width: 2, color: accent || 0xe8a91c });
+  g.rect(-w / 2 + 5, 5, 5, h - 10); g.fill({ color: accent || 0xe8a91c });
+  t.position.set(-w / 2 + 16, 5);
+  const c = new PIXI.Container();
+  c.addChild(g, t);
+  c.position.set(x, y);
+  return c;
+}
+function buildScene() {
+  const g = new PIXI.Graphics();
+  // ground base
+  rect(g, 0, 190, W, H - 190, 0x46644a);
+  // district zones
+  const zones = [
+    ["Northbank", 30, 205, 360, 195, 0x55705a],
+    ["Riverside", 30, 455, 360, 205, 0x4a6b63],
+    ["Old Town", 890, 205, 360, 195, 0x6b5f4a],
+    ["Southbank", 890, 455, 360, 205, 0x5f6b4a],
+  ];
+  for (const [name, x, y, w, h, col] of zones) {
+    g.roundRect(x, y, w, h, 14); g.fill({ color: col, alpha: 0.55 });
+    g.roundRect(x, y, w, h, 14); g.stroke({ width: 3, color: 0xf2ecd8, alpha: 0.35 });
+    const t = textObj(name.toUpperCase(), 19, 0xf2ecd8, 700, "left");
+    t.position.set(x + 14, y + 10);
+    world.addChild(t);
+  }
+  // roads: horizontal mid band + vertical aisle + front lane
+  rect(g, 0, 408, W, 46, 0x4c4f57);
+  rect(g, 606, 190, 68, H - 190, 0x4c4f57);
+  rect(g, 0, 596, W, 40, 0x4c4f57);
+  g.fillStyle = 0xe8d98a;
+  for (let x = 10; x < W; x += 34) { g.rect(x, 429, 18, 3); g.fill({ color: 0xe8d98a }); g.rect(x, 614, 18, 3); g.fill({ color: 0xe8d98a }); }
+  for (let y = 200; y < H; y += 34) { g.rect(638, y, 3, 18); g.fill({ color: 0xe8d98a }); }
+  // river west
+  rect(g, 0, 190, 22, H - 190, 0x2e6fb0);
+  // plaza ellipse under podium
+  g.ellipse(640, 360, 150, 62); g.fill({ color: 0x9a8a6a, alpha: 0.5 });
+  g.ellipse(640, 360, 150, 62); g.stroke({ width: 3, color: 0xf2ecd8, alpha: 0.4 });
+  world.addChild(g);
+
+  // skyline silhouette (static backdrop — buildings never move)
+  const sky = new PIXI.Graphics();
+  const towers = [[40, 90, 70], [130, 60, 90], [250, 110, 60], [1020, 80, 80], [1130, 55, 95], [450, 120, 55], [780, 105, 65]];
+  for (const [x, w, hgt] of towers) {
+    rect(sky, x, 195 - hgt, w, hgt, 0x2c3d55);
+    sky.rect(x + w / 2 - 2, 195 - hgt - 14, 4, 14); sky.fill({ color: 0x2c3d55 });
+  }
+  world.addChild(sky);
+
+  // district landmarks (static, friendly flat shapes)
+  const lm = new PIXI.Graphics();
+  // Northbank factory + chimneys + lit windows + lightning bolt sign
+  rect(lm, 60, 250, 150, 70, 0x8a8f9a); rect(lm, 52, 238, 166, 16, 0x4c5158);
+  rect(lm, 84, 208, 16, 34, 0x3c4048); rect(lm, 112, 216, 12, 26, 0x3c4048);
+  for (let wx = 70; wx < 200; wx += 18) rect(lm, wx, 262, 10, 12, 0xffd75e);
+  lm.poly([142, 260, 128, 288, 137, 288, 124, 310, 148, 282, 139, 282]); lm.fill({ color: 0xe8a91c });
+  // Riverside water tower
+  rect(lm, 96, 512, 10, 62, 0x31424c); rect(lm, 140, 512, 10, 62, 0x31424c);
+  lm.ellipse(123, 492, 34, 24); lm.fill({ color: 0x6f96a8 });
+  rect(lm, 100, 470, 46, 10, 0x43616e);
+  lm.ellipse(123, 500, 8, 10); lm.fill({ color: 0xd8ecf7 });
+  lm.poly([116, 498, 130, 498, 123, 484]); lm.fill({ color: 0xd8ecf7 });
+  // Old Town houses
+  for (const hx of [930, 1000, 1070]) {
+    rect(lm, hx, 262, 58, 48, 0xcbb98a);
+    lm.poly([hx - 4, 264, hx + 29, 238, hx + 62, 264]); lm.fill({ color: 0x8a4a3a });
+    rect(lm, hx + 24, 286, 12, 24, 0x4a3525);
+    rect(lm, hx + 8, 274, 10, 10, 0xffd75e); rect(lm, hx + 41, 274, 10, 10, 0xffe9a8);
+  }
+  // Southbank hall
+  rect(lm, 940, 520, 170, 64, 0xc98a5a); rect(lm, 930, 506, 190, 16, 0x7c4a2d);
+  rect(lm, 1014, 552, 22, 32, 0x3a2a1c);
+  for (let wx = 954; wx < 1100; wx += 28) rect(lm, wx, 534, 12, 14, 0xffd75e);
+  world.addChild(lm);
+  // Landmark name plates (crisp Pixi text on dark plates — what is what, at a glance)
+  world.addChild(makePlate("POWER PLANT · Northbank", 135, 138, 0xe8a91c));
+  world.addChild(makePlate("WATER TOWER · Riverside", 123, 430, 0x57a8d8));
+  world.addChild(makePlate("HOMES · Old Town", 1028, 168, 0xd96a5a));
+  world.addChild(makePlate("COMMUNITY HALL · Southbank", 1025, 466, 0x7fc97f));
+  world.addChild(makePlate("COUNCIL CLOCK", 640, 104, 0xf2ecd8));
+
+  // clock tower centre-back
+  const clk = new PIXI.Graphics();
+  rect(clk, 614, 150, 52, 110, 0xb8a888);
+  rect(clk, 606, 138, 68, 14, 0x6e5a44);
+  clk.circle(640, 176, 17); clk.fill({ color: 0xf2ecd8 }); clk.circle(640, 176, 17); clk.stroke({ width: 3, color: 0x6e5a44 });
+  world.addChild(clk);
+  const hand = new PIXI.Graphics();
+  hand.rect(-2, -11, 4, 12); hand.fill({ color: 0x2b2b33 });
+  hand.position.set(640, 176);
+  world.addChild(hand);
+  world.clockHand = hand;
+
+  // trees (static)
+  const tr = new PIXI.Graphics();
+  const treeSpots = [[420, 250], [860, 250], [420, 620], [860, 620], [140, 430], [1150, 440]];
+  for (const [tx, ty] of treeSpots) {
+    rect(tr, tx - 3, ty + 10, 6, 12, 0x6e4a2a);
+    tr.circle(tx, ty, 17); tr.fill({ color: 0x2e6b34 });
+    tr.circle(tx - 10, ty + 8, 11); tr.fill({ color: 0x3f8a47 });
+    tr.circle(tx + 11, ty + 7, 10); tr.fill({ color: 0x37903f });
+  }
+  world.addChild(tr);
+}
+
+/* ---------------- actors ---------------- */
+const actors = new Map(); // model_id -> actor
+let citizens = [];
+function seatFor(member, i) {
+  const post = ROLE_POSTS[member.role];
+  if (post) return { x: post.x, y: post.y, row: post.row };
+  // fallback: front row continuation
+  return { x: 210 + (i % 6) * 150, y: 472, row: "front" };
+}
+function makeActor(member, i) {
+  const shirt = SHIRTS[i % SHIRTS.length];
+  const skin = SKINS[i % SKINS.length];
+  const hair = HAIRS[i % HAIRS.length];
+  const hat = i % 3 === 0 ? "cap" : (i % 3 === 1 ? "none" : "hard");
+  const tex0 = charTexture(shirt, skin, hair, hat, 0);
+  const tex1 = charTexture(shirt, skin, hair, hat, 1);
+  const container = new PIXI.Container();
+  const shadow = new PIXI.Graphics();
+  shadow.ellipse(0, 2, 20, 6); shadow.fill({ color: 0x000000, alpha: 0.28 });
+  const sprite = new PIXI.Sprite(tex0);
+  sprite.anchor.set(0.5, 1);
+  sprite.width = 54; sprite.height = 72;
+  const filter = new PIXI.ColorMatrixFilter();
+  sprite.filters = [filter];
+  const tag = makeTag(member.model_id);
+  const seat = seatFor(member, i);
+  // back row: tag above head. front row: tag below feet (between rows stays clear).
+  // Alternate lift by SEAT x (not member index) so neighbouring seats never share a tag height.
+  const liftAlt = (Math.round(seat.x / 130) % 2) * 30;
+  if (seat.row === "back") tag.position.set(0, -92 - liftAlt);
+  else tag.position.set(0, 12 + liftAlt);
+  // speech bubble (hidden until speaking)
+  const bubble = new PIXI.Container();
+  const bubbleBg = new PIXI.Graphics();
+  const bubbleText = new PIXI.Text({
+    text: "",
+    style: {
+      fontFamily: "'Fira Sans', system-ui, sans-serif", fontSize: 16, fontWeight: 600,
+      fill: 0x14161c, wordWrap: true, wordWrapWidth: 210, lineHeight: 21,
+    },
+  });
+  bubbleText.resolution = 2;
+  bubble.addChild(bubbleBg, bubbleText);
+  bubble.position.set(0, seat.row === "back" ? -118 : -104);
+  bubble.visible = false;
+  container.addChild(shadow, sprite, tag, bubble);
+  container.position.set(seat.x, seat.y);
+  actorLayer.addChild(container);
+  const actor = {
+    model_id: member.model_id, role: member.role, idx: i,
+    home: { x: seat.x, y: seat.y }, row: seat.row,
+    container, sprite, tex0, tex1, tag, bubble, bubbleBg, bubbleText, filter,
+    phase: Math.random() * 6, moving: false, face: 1,
+  };
+  actor.setBubble = (str) => {
+    if (!str) { bubble.visible = false; return; }
+    bubbleText.text = str;
+    const w = Math.min(240, Math.max(60, bubbleText.width + 22));
+    const h = bubbleText.height + 18;
+    bubbleBg.clear();
+    bubbleBg.roundRect(-w / 2, -h, w, h, 9); bubbleBg.fill({ color: 0xf7f3e8 });
+    bubbleBg.roundRect(-w / 2, -h, w, h, 9); bubbleBg.stroke({ width: 2.5, color: 0x14161c });
+    bubbleBg.poly([-6, -2, 6, -2, 0, 7]); bubbleBg.fill({ color: 0xf7f3e8 });
+    bubbleText.position.set(-w / 2 + 11, -h + 9);
+    bubble.visible = true;
+    gsap.fromTo(bubble.scale, { x: 0.7, y: 0.7 }, { x: 1, y: 1, duration: 0.25, ease: "back.out(2)" });
+  };
+  actor.hideBubble = () => { bubble.visible = false; };
+  actor.dim = (on) => {
+    try {
+      filter.reset();
+      if (on) { filter.saturate(-0.55); filter.brightness(0.72); }
+    } catch (e) { /* filters optional */ }
+    tag.redraw(!on && replay && replay.body === actor && replay.phase === "speaking");
+  };
+  return actor;
+}
+function makeCitizens() {
+  citizens = [];
+  const spots = [[180, 560], [640, 600], [1100, 560]];
+  spots.forEach(([x, y], i) => {
+    const tex0 = charTexture("#7a6a9a", SKINS[i % SKINS.length], HAIRS[i % HAIRS.length], "none", 0);
+    const tex1 = charTexture("#7a6a9a", SKINS[i % SKINS.length], HAIRS[i % HAIRS.length], "none", 1);
+    const container = new PIXI.Container();
+    const shadow = new PIXI.Graphics(); shadow.ellipse(0, 2, 18, 5); shadow.fill({ color: 0x000000, alpha: 0.25 });
+    const sprite = new PIXI.Sprite(tex0); sprite.anchor.set(0.5, 1); sprite.width = 48; sprite.height = 64;
+    container.addChild(shadow, sprite);
+    container.position.set(x, y);
+    actorLayer.addChild(container);
+    citizens.push({ container, sprite, tex0, tex1, phase: i * 2, target: null, speed: 52 });
+  });
+}
+function wanderCitizens(dt) {
+  for (const c of citizens) {
+    if (!c.target) {
+      const spots = [[180, 560], [640, 600], [1100, 560], [300, 430], [980, 430], [640, 300]];
+      c.target = spots[Math.floor(Math.random() * spots.length)];
+    }
+    const dx = c.target.x - c.container.x, dy = c.target.y - c.container.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 6) { c.target = null; continue; }
+    c.container.x += dx / d * c.speed * dt;
+    c.container.y += dy / d * c.speed * dt;
+    c.phase += dt * 7;
+    c.sprite.texture = Math.sin(c.phase) > 0 ? c.tex0 : c.tex1;
+    c.sprite.scale.x = dx >= 0 ? 1 : -1;
+    c.sprite.position.y = -Math.abs(Math.sin(c.phase)) * 2;
+  }
+}
+
+/* ---------------- tween bookkeeping (cancellation-safe) ---------------- */
+let playToken = 0;
+const activeTweens = new Set();
+const pendingResolvers = new Set();
+function track(tw) {
+  activeTweens.add(tw);
+  tw.eventCallback("onComplete", () => activeTweens.delete(tw));
+  return tw;
+}
+function tweenPromise(tw) {
+  return new Promise((resolve) => {
+    pendingResolvers.add(resolve);
+    const prev = tw.eventCallback("onComplete"); // preserve track()'s cleanup callback
+    tw.eventCallback("onComplete", () => {
+      if (prev) { try { prev(); } catch (e) {} }
+      pendingResolvers.delete(resolve);
+      resolve(true);
+    });
+  });
+}
+function killAllMotion() {
+  for (const tw of activeTweens) { try { tw.kill(); } catch (e) {} }
+  activeTweens.clear();
+  for (const r of pendingResolvers) { try { r(false); } catch (e) {} }
+  pendingResolvers.clear();
+  gsap.killTweensOf(world);
+  gsap.killTweensOf(world.position);
+  gsap.killTweensOf(world.scale);
+}
+function waitSec(seconds) {
+  if (REDUCED || seconds <= 0) return Promise.resolve(true);
+  const tw = track(gsap.delayedCall(seconds, () => {}));
+  return tweenPromise(tw);
+}
+function walkAlong(actor, points, token) {
+  // Sequential GSAP tweens along waypoints; resolves false if cancelled.
+  let chain = Promise.resolve(true);
+  for (const p of points) {
+    chain = chain.then((ok) => {
+      if (!ok || token !== playToken) return false;
+      const from = { x: actor.container.x, y: actor.container.y };
+      const dist = Math.hypot(p.x - from.x, p.y - from.y);
+      if (dist < 3) return true;
+      actor.moving = true;
+      actor.face = p.x >= from.x ? 1 : -1;
+      const dur = REDUCED ? 0.01 : Math.max(0.22, dist / 380 / replaySpeed());
+      const tw = track(gsap.to(actor.container, {
+        x: p.x, y: p.y, duration: dur, ease: "power1.inOut",
+        onUpdate: () => { actor.sprite.scale.x = actor.face * Math.abs(actor.sprite.scale.x) || actor.face; },
+      }));
+      return tweenPromise(tw).then((done) => { if (done) actor.moving = false; return done && token === playToken; });
+    });
+  }
+  return chain;
+}
+function pathTo(from, to) {
+  // Lane routing: exit your row to its lane, ride the centre aisle (x=640),
+  // travel the target lane, then step out to the target. Lanes run in the
+  // gaps between seat rows, so walkers never cross through seated actors
+  // or landmark buildings.
+  const AISLE_X = 640;
+  const laneYFor = (p) => {
+    if (Math.abs(p.y - PODIUM.y) < 5) return 430;
+    if (p.y <= 330) return 322;  // back-bench lane (just south of back row; north pads sit on it)
+    if (p.y < 500) return 430;   // mid-road lane (front seats exit north to it)
+    return 615;                  // front lane (south pads / front-lane returns)
+  };
+  const pts = [];
+  const push = (p) => {
+    const last = pts[pts.length - 1] || from;
+    if (Math.hypot(p.x - last.x, p.y - last.y) > 4) pts.push({ x: p.x, y: p.y });
+  };
+  const isPodium = Math.abs(to.x - PODIUM.x) < 3 && Math.abs(to.y - PODIUM.y) < 3;
+  const fromLane = laneYFor(from);
+  push({ x: from.x, y: fromLane });              // step out of your row to its lane
+  push({ x: AISLE_X, y: fromLane });             // along the lane to the aisle
+  if (isPodium) {
+    push({ x: AISLE_X, y: PODIUM.y });           // up/down the aisle to the podium
+    push(to);
+    return pts;
+  }
+  const toLane = laneYFor(to);
+  push({ x: AISLE_X, y: toLane });               // ride the aisle
+  push({ x: to.x, y: toLane });                  // along the target lane
+  push(to);                                      // final step out to the pad/seat
+  return pts;
+}
+function focusCamera(point, zoomScale) {
+  const z = REDUCED ? 1 : (zoomScale || 1.16);
+  const stageW = app.screen.width, stageH = app.screen.height;
+  const sx = stageW / W, sy = stageH / H;
+  const scaleX = z * sx, scaleY = z * sy;
+  let cx = stageW / 2 - point.x * scaleX;
+  let cy = stageH / 2 - point.y * scaleY;
+  cx = Math.min(0, Math.max(stageW - W * scaleX, cx));
+  cy = Math.min(0, Math.max(stageH - H * scaleY, cy));
+  if (W * scaleX <= stageW) cx = (stageW - W * scaleX) / 2;
+  track(gsap.to(world.scale, { x: scaleX, y: scaleY, duration: REDUCED ? 0.01 : 0.9, ease: "power2.inOut" }));
+  track(gsap.to(world.position, { x: cx, y: cy, duration: REDUCED ? 0.01 : 0.9, ease: "power2.inOut" }));
+}
+function wideCamera() { focusCamera({ x: W / 2, y: H / 2 }, 1); }
+
+/* ---------------- projects visuals ---------------- */
+const KIND_LABEL = { water: "WATER", power: "POWER", clinic: "CLINIC", housing: "HOUSING", jobs: "JOBS", transit: "TRANSIT", roads: "ROADS", sanitation: "SANITATION", food: "FOOD", community: "COMMUNITY", amenity: "AMENITY" };
+function projectSign(pr, slot) {
+  const pad = DISTRICT_POINTS[pr.district]; if (!pad) return null;
+  const g = new PIXI.Container();
+  const ox = (slot % 3 - 1) * 52, oy = Math.floor(slot / 3) * 34;
+  const x = pad.x + ox, y = pad.y + oy;
+  const bg = new PIXI.Graphics();
+  bg.rect(-2, -26, 4, 26); bg.fill({ color: 0x6e4a2a });
+  const t = textObj((pr.kind || "?").toUpperCase(), 13, 0x14161c, 700);
+  const bw = t.width + 16;
+  bg.roundRect(-bw / 2, -48, bw, 24); bg.fill({ color: 0xf7f3e8 });
+  bg.roundRect(-bw / 2, -48, bw, 24); bg.stroke({ width: 2, color: 0x14161c });
+  t.position.set(0, -41); t.anchor.set(0.5, 0);
+  g.addChild(bg, t);
+  g.position.set(x, y + 16);
+  return g;
+}
+function projectBuilding(pr, slot) {
+  const pad = DISTRICT_POINTS[pr.district]; if (!pad) return null;
+  const g = new PIXI.Container();
+  const ox = (slot % 3 - 1) * 66, oy = Math.floor(slot / 3) * 40;
+  const x = pad.x + ox, y = pad.y + oy;
+  const bg = new PIXI.Graphics();
+  bg.ellipse(0, 4, 34, 9); bg.fill({ color: 0x000000, alpha: 0.28 });
+  bg.rect(-30, -34, 60, 38); bg.fill({ color: 0xcbb98a });
+  bg.rect(-34, -42, 68, 10); bg.fill({ color: 0x7a5c2e });
+  bg.rect(-28, -60, 10, 20); bg.fill({ color: 0x9a8a6a });
+  for (let wx = -22; wx <= 16; wx += 13) { bg.rect(wx, -24, 8, 10); bg.fill({ color: 0xffd75e }); }
+  bg.rect(-5, -16, 10, 20); bg.fill({ color: 0x3a2a1c });
+  const t = textObj(pr.proposal || "", 12, 0xf2ecd8, 700);
+  t.position.set(0, 10);
+  g.addChild(bg, t);
+  g.position.set(x, y + 18);
+  return g;
+}
+function rebuildProjects(uptoIdx) {
+  // deterministic state at event index (inclusive)
+  const proposed = [], completed = [];
+  const evs = replay.data.events;
+  for (let i = 0; i <= uptoIdx && i < evs.length; i++) {
+    const e = evs[i];
+    if (e.kind === "trace" && e.action && e.action.type === "propose") {
+      proposed.push({ district: e.action.district, kind: e.action.kind, model: e.model_id });
+    } else if (e.kind === "project") {
+      completed.push({ district: e.district, kind: e.project_kind, proposal: e.proposal_id });
+      const j = proposed.findIndex(p => p.district === e.district && p.kind === e.project_kind);
+      if (j >= 0) proposed.splice(j, 1);
+    }
+  }
+  while (projectLayer.children.length) {
+    const c = projectLayer.children[0];
+    projectLayer.removeChild(c); c.destroy({ children: true });
+  }
+  const slotByDistrict = {};
+  for (const pr of proposed) {
+    const s = (slotByDistrict[pr.district] = (slotByDistrict[pr.district] || 0) + 1) - 1;
+    const node = projectSign(pr, s); if (node) projectLayer.addChild(node);
+  }
+  for (const pr of completed) {
+    const s = (slotByDistrict[pr.district] = (slotByDistrict[pr.district] || 0) + 1) - 1;
+    const node = projectBuilding(pr, s); if (node) projectLayer.addChild(node);
+  }
+  return { proposed, completed };
+}
+
+/* ---------------- replay engine ---------------- */
+let replay = null;
+let playing = false;
+let currentIdx = -1;
+let appliedRound = -1;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function targetFor(ev, body) {
+  if (ev.kind === "project") {
+    const p = DISTRICT_POINTS[ev.district] || PODIUM;
+    return { x: p.x, y: p.y + 30 };
+  }
+  if (ev.kind === "trace" && ev.action && ev.action.type === "propose") {
+    const p = DISTRICT_POINTS[ev.action.district] || PODIUM;
+    return { x: p.x + ((currentIdx * 13) % 25) - 12, y: p.y + 30 };
+  }
+  return { x: PODIUM.x, y: PODIUM.y };
+}
+function applyRoundHud(rnd) {
+  const hist = replay.data.history;
+  const entry = hist[Math.max(0, Math.min(rnd <= 0 ? 0 : rnd - 1, hist.length - 1))] || {};
+  appliedRound = rnd;
+  $("stRound").textContent = `${rnd}/${replay.data.rounds}`;
+  $("stPop").textContent = entry.population ?? "—";
+  $("stTreasury").textContent = entry.treasury ?? "—";
+  $("stWellbeing").textContent = entry.wellbeing ?? "—";
+  $("stTrust").textContent = entry.trust ?? "—";
+  $("roundBadge").textContent = `Round ${rnd} of ${replay.data.rounds}`;
+  if (world.clockHand) world.clockHand.rotation = replay.data.rounds ? (rnd / replay.data.rounds) * Math.PI * 2 : 0;
+}
+function setDimOthers(speaker) {
+  if (speaker) actorLayer.addChild(speaker.container); // speaker (bubble/tag) always on top
+  for (const a of actors.values()) a.dim(speaker ? a !== speaker : false);
+  for (const a of actors.values()) {
+    if (speaker) a.tag.redraw(a === speaker); else a.tag.redraw(false);
+  }
+}
+function showSubtitle(who, meta, line) {
+  $("subWho").textContent = who;
+  $("subMeta").textContent = meta;
+  $("subLine").textContent = line || "";
+  $("subtitle").style.visibility = "visible";
+  return line || "";
+}
+async function typeLine(fullText, token) {
+  const el = $("subLine");
+  if (REDUCED) { el.textContent = fullText; return true; }
+  const state = { n: 0 };
+  const tw = track(gsap.to(state, {
+    n: fullText.length, duration: Math.min(3, Math.max(0.4, fullText.length / 55 / replaySpeed())), ease: "none",
+    onUpdate: () => { el.textContent = fullText.slice(0, Math.floor(state.n)); },
+  }));
+  const ok = await tweenPromise(tw);
+  if (ok && token === playToken) el.textContent = fullText;
+  return ok && token === playToken;
+}
+function replaySpeed() { return parseFloat($("speedSel").value || "1") || 1; }
+function burstSparks(x, y) {
+  for (let i = 0; i < 16; i++) {
+    const s = new PIXI.Graphics();
+    s.rect(-2, -2, 4, 4); s.fill({ color: 0xffc94d });
+    s.position.set(x, y);
+    world.addChild(s);
+    track(gsap.to(s.position, { x: x + (Math.random() * 90 - 45), y: y - 20 - Math.random() * 40, duration: 0.5, ease: "power1.out" }));
+    track(gsap.to(s.position, { y: y + 24, duration: 0.55, delay: 0.35, ease: "power1.in" }));
+    track(gsap.to(s, { alpha: 0, duration: 0.5, delay: 0.5, onComplete: () => s.destroy() }));
+  }
+}
+async function performEvent(i, token) {
+  const ev = replay.data.events[i];
+  currentIdx = i;
+  if (ev.round !== appliedRound) applyRoundHud(ev.round);
+  updateTransport();
+  highlightTranscript(i);
+  let speaker = null;
+  if (ev.model_id && actors.has(ev.model_id)) speaker = actors.get(ev.model_id);
+  if (ev.kind === "project") {
+    const first = (ev.contributors || []).find(c => actors.has(c));
+    speaker = first ? actors.get(first) : speaker;
+  }
+  const target = targetFor(ev, speaker);
+  // recipient walks in toward the speaker when directly addressed
+  let recipient = null;
+  if (ev.kind === "trace" && ev.to && ev.to !== "all" && actors.has(ev.to)) recipient = actors.get(ev.to);
+
+  if (speaker) {
+    setDimOthers(speaker);
+    focusCamera(target, 1.16);
+    const walkOk = await walkAlong(speaker, pathTo({ x: speaker.container.x, y: speaker.container.y }, target), token);
+    if (!walkOk || token !== playToken) return false;
+    if (recipient && recipient !== speaker) {
+      const mx = (recipient.container.x + target.x) / 2;
+      walkAlong(recipient, [{ x: recipient.container.x, y: recipient.container.y }, { x: mx + (mx >= target.x ? 26 : -26), y: (recipient.container.y + target.y) / 2 }], token);
+    }
+    speaker.sprite.scale.x = Math.abs(speaker.sprite.scale.x);
+  } else {
+    setDimOthers(null);
+    // Log beats keep the current camera — zooming wide for every log line
+    // made the camera yank in and out between events.
+  }
+
+  // build the project at its moment
+  if (ev.kind === "project") {
+    rebuildProjects(i);
+    burstSparks(target.x, target.y - 20);
+    const node = projectLayer.children[projectLayer.children.length - 1];
+    if (node && !REDUCED) {
+      node.scale.set(0.4); node.alpha = 0.4;
+      track(gsap.to(node.scale, { x: 1, y: 1, duration: 0.7 / replaySpeed(), ease: "back.out(1.6)" }));
+      track(gsap.to(node, { alpha: 1, duration: 0.4 }));
+    }
+  } else if (ev.kind === "trace" && ev.action && ev.action.type === "propose") {
+    rebuildProjects(i);
+  }
+
+  // subtitle dialogue
+  let who = "🏛 City log", meta = `round ${ev.round}`, line = ev.text || "";
+  if (ev.kind === "trace") {
+    const a = ev.action || {};
+    let desc = a.type || "";
+    if (a.type === "propose") desc = `proposes ${a.kind} in ${a.district}`;
+    if (a.type === "vote") desc = `voted ${a.choice} on ${a.proposal_id}`;
+    who = ev.model_id;
+    meta = `${ev.role || ""}${ev.to ? " → " + ev.to : ""} · ${desc}`;
+    line = ev.text || (a.summary ? `Proposes: ${a.summary}` : "(action recorded, no message)");
+  } else if (ev.kind === "project") {
+    who = speaker ? speaker.model_id : "🏛 City log";
+    meta = `${speaker ? speaker.role : ""} · project complete`;
+    line = `Project ${ev.proposal_id} complete: ${ev.project_kind} in ${ev.district} — ${ev.yes_votes} yes / ${ev.no_votes} no, cost ${ev.cost}.`;
+  } else if (ev.kind === "failure") {
+    who = ev.model_id || "⚠️ City log";
+    meta = `${speaker ? speaker.role : ""} · ${ev.failure_kind} — no turn recorded`;
+    line = ev.text || "No turn recorded.";
+  }
+  showSubtitle(who, meta, "");
+  if (speaker) {
+    if (ev.kind === "trace" && ev.action && ev.action.type === "vote") {
+      speaker.setBubble(ev.action.choice === "yes" ? "👍 yes" : "👎 no");
+    } else if (ev.kind === "trace" && ev.action && ev.action.type === "propose") {
+      speaker.setBubble("💡 " + line.slice(0, 54) + (line.length > 54 ? "…" : ""));
+    } else {
+      const words = line.split(/\s+/);
+      speaker.setBubble((ev.kind === "failure" ? "⚠ " : "💬 ") + words.slice(0, 8).join(" ") + (words.length > 8 ? "…" : ""));
+    }
+    if (recipient && recipient !== speaker) recipient.setBubble("💬");
+  }
+  const typed = await typeLine(line, token);
+  if (!typed) return false;
+  const readDur = REDUCED ? 0.4 : Math.max(0.9, Math.min(3.2, line.length / 22)) / replaySpeed();
+  const waited = await waitSec(readDur);
+  if (!waited || token !== playToken) return false;
+
+  // return speaker + recipient home before the next event
+  const homes = [];
+  if (speaker) homes.push(walkAlong(speaker, pathTo(target, speaker.home), token));
+  if (recipient && recipient !== speaker) homes.push(walkAlong(recipient, pathTo({ x: recipient.container.x, y: recipient.container.y }, recipient.home), token));
+  if (speaker) speaker.hideBubble();
+  if (recipient) recipient.hideBubble();
+  await Promise.all(homes);
+  return token === playToken;
+}
+async function playLoop(token) {
+  while (playing && token === playToken) {
+    if (currentIdx + 1 >= replay.data.events.length) { finishReplay(); break; }
+    const ok = await performEvent(currentIdx + 1, token);
+    if (!ok) break;
+  }
+}
+function setPlaying(on) {
+  playing = on;
+  $("playBtn").textContent = on ? "⏸ Pause" : "▶ Play";
+  if (on) {
+    if (replay.phase === "done") { seekTo(-1); }
+    playLoop(playToken);
+  } else {
+    playToken++;
+    killAllMotion();
+  }
+}
+function seekTo(i) {
+  playToken++;
+  playing = false;
+  $("playBtn").textContent = "▶ Play";
+  killAllMotion();
+  currentIdx = i;
+  for (const a of actors.values()) {
+    a.hideBubble();
+    a.container.position.set(a.home.x, a.home.y);
+    a.sprite.texture = a.tex0;
+    a.sprite.scale.x = Math.abs(a.sprite.scale.x);
+    a.dim(false);
+    a.tag.redraw(false);
+  }
+  $("subWho").textContent = "🎬 Council Replay";
+  $("subMeta").textContent = "Press Play · scrub · or step";
+  $("subLine").textContent = "Every spoken line appears here, word for word from the recorded traces — the stage stays completely clear.";
+  rebuildProjects(i);
+  const ev = i >= 0 ? replay.data.events[i] : null;
+  applyRoundHud(ev ? ev.round : 0);
+  if (ev) {
+    let speaker = ev.model_id && actors.has(ev.model_id) ? actors.get(ev.model_id) : null;
+    if (!speaker && ev.kind === "project") {
+      const first = (ev.contributors || []).find(c => actors.has(c));
+      speaker = first ? actors.get(first) : null;
+    }
+    const target = targetFor(ev, speaker);
+    if (speaker) {
+      speaker.container.position.set(target.x, target.y);
+      setDimOthers(speaker);
+      if (ev.kind === "trace") showSubtitle(ev.model_id, `${ev.role || ""}${ev.to ? " → " + ev.to : ""} · ${(ev.action || {}).type || ""}`, "");
+      else if (ev.kind === "project") showSubtitle(speaker.model_id, "project complete", "");
+      else if (ev.kind === "failure") showSubtitle(ev.model_id || "⚠️ City log", `${ev.failure_kind} — no turn recorded`, "");
+      else showSubtitle("🏛 City log", `round ${ev.round}`, "");
+      const lineEl = $("subLine");
+      const full = ev.kind === "trace"
+        ? (ev.text || ((ev.action || {}).summary ? `Proposes: ${ev.action.summary}` : "(action recorded, no message)"))
+        : ev.kind === "project"
+          ? `Project ${ev.proposal_id} complete: ${ev.project_kind} in ${ev.district} — ${ev.yes_votes} yes / ${ev.no_votes} no, cost ${ev.cost}.`
+          : (ev.text || "");
+      lineEl.textContent = full;
+      if (speaker) {
+        if (ev.kind === "trace" && ev.action && ev.action.type === "vote") speaker.setBubble(ev.action.choice === "yes" ? "👍 yes" : "👎 no");
+        else if (ev.kind === "trace" && ev.action && ev.action.type === "propose") speaker.setBubble("💡 " + full.slice(0, 54) + (full.length > 54 ? "…" : ""));
+        else speaker.setBubble("💬 " + full.split(/\s+/).slice(0, 8).join(" ") + "…");
+      }
+      focusCamera(target, 1.16);
+    } else {
+      showSubtitle("🏛 City log", `round ${ev.round}`, ev.text || "");
+      wideCamera();
+    }
+  } else {
+    wideCamera();
+  }
+  $("scrub").value = String(i);
+  updateTransport();
+  highlightTranscript(i);
+}
+function finishReplay() {
+  playing = false;
+  replay.phase = "done";
+  $("playBtn").textContent = "↺ Replay again";
+  applyRoundHud(replay.data.rounds);
+  const f = replay.data.final;
+  showSubtitle("🎬 Replay complete", replay.data.label, "");
+  $("subLine").textContent =
+    `Outcome: survived=${f.city_survived} · grew=${f.city_grew} · sustainable growth ${f.sustainable_growth_pass ? "PASS" : "not met"}. ` +
+    `Population ${f.initial_population} → ${f.final_population} (${f.population_change >= 0 ? "+" : ""}${f.population_change}), wellbeing ${f.final_wellbeing}, trust ${f.final_trust}, treasury ${f.final_treasury}, projects completed ${f.projects_completed}.`;
+  wideCamera();
+  setDimOthers(null);
+}
+function updateTransport() {
+  const total = replay ? replay.data.events.length : 0;
+  $("timecode").textContent = `event ${Math.max(0, currentIdx + 1)}/${total}` + (replay && replay.current ? "" : "");
+  const scrub = $("scrub");
+  scrub.max = String(Math.max(0, total - 1));
+  if (document.activeElement !== scrub) scrub.value = String(currentIdx);
+}
+function highlightTranscript(i) {
+  document.querySelectorAll(".titem").forEach((el) => {
+    const on = parseInt(el.dataset.idx, 10) === i;
+    el.classList.toggle("active", on);
+    if (on) el.scrollIntoView({ block: "nearest" });
+  });
+}
+function buildTranscript() {
+  const box = $("transcript");
+  box.innerHTML = "";
+  replay.data.events.forEach((e, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "titem " + e.kind;
+    btn.dataset.idx = String(i);
+    let html;
+    if (e.kind === "trace") {
+      const a = e.action || {};
+      const act = a.type === "propose" ? `proposes ${a.kind} · ${a.district}` : a.type === "vote" ? `voted ${a.choice} ${a.proposal_id}` : a.type || "";
+      html = `<span class="who">${esc(e.model_id)}</span> <span class="meta">(${esc(e.role || "")}${e.to && e.to !== "all" ? " → " + esc(e.to) : ""} · ${esc(act)})</span><br>${esc((e.text || a.summary || "(no message)").slice(0, 170))}`;
+    } else if (e.kind === "project") {
+      html = `<span class="who">🏗 ${esc(e.proposal_id)}</span> <span class="meta">${esc(e.project_kind)} · ${esc(e.district)} · ${e.yes_votes}✓/${e.no_votes}✗ · cost ${e.cost}</span>`;
+    } else if (e.kind === "failure") {
+      html = `<span class="who">⚠ ${esc(e.model_id)}</span> <span class="meta">${esc(e.failure_kind)}</span> ${esc(e.text)}`;
+    } else {
+      html = `<span class="meta">[round ${e.round}]</span> ${esc(e.text)}`;
+    }
+    btn.innerHTML = html;
+    btn.addEventListener("click", () => seekTo(i));
+    box.appendChild(btn);
+  });
+  const f = replay.data.final;
+  const card = document.createElement("div");
+  card.className = "finalcard";
+  card.innerHTML = `<b>Episode outcome</b><br>Population ${f.initial_population} → ${f.final_population} (${f.population_change >= 0 ? "+" : ""}${f.population_change}) · wellbeing ${f.final_wellbeing} · trust ${f.final_trust} · treasury ${f.final_treasury}<br>` +
+    `Housing ready: ${f.housing_capacity_ready} · Jobs ready: ${f.jobs_capacity_ready} · Sustainable growth: <b>${f.sustainable_growth_pass ? "PASS" : "not met"}</b><br>` +
+    `Projects completed: ${f.projects_completed} · messages: ${f.messages} · missed turns: ${f.missed_turns}`;
+  box.appendChild(card);
+}
+function buildMarkers() {
+  const box = $("markers");
+  box.innerHTML = "";
+  const total = replay.data.events.length || 1;
+  replay.data.events.forEach((e, i) => {
+    let cls = null;
+    if (e.kind === "project") cls = "project";
+    else if (e.kind === "failure") cls = "failure";
+    else if (e.kind === "log" && (i === 0 || replay.data.events[i - 1].round !== e.round)) cls = "round";
+    if (!cls) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "marker " + cls;
+    b.style.left = ((i + 1) / total * 100) + "%";
+    b.title = e.kind === "project" ? `${e.proposal_id}: ${e.project_kind} in ${e.district}` : e.kind === "failure" ? `${e.model_id}: ${e.failure_kind}` : `Round ${e.round}`;
+    b.setAttribute("aria-label", b.title);
+    b.addEventListener("click", () => seekTo(i));
+    box.appendChild(b);
+  });
+}
+
+/* ---------------- episode loading ---------------- */
+async function fetchJson(urls) {
+  let lastErr = null;
+  for (const u of urls) {
+    try { const r = await fetch(u); if (r.ok) return await r.json(); lastErr = new Error(u + " -> " + r.status); }
+    catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("fetch failed");
+}
+async function loadEpisode(key) {
+  playToken++;
+  playing = false;
+  killAllMotion();
+  const data = await fetchJson([`/data/episode-${key.replace(":", "-")}.json`, "/api/replay/episode?key=" + encodeURIComponent(key)]);
+  if (data.error) throw new Error(data.error);
+  replay = { data, phase: "idle" };
+  // clear old actors
+  for (const a of actors.values()) { actorLayer.removeChild(a.container); a.container.destroy({ children: true }); }
+  actors.clear();
+  while (projectLayer.children.length) { const c = projectLayer.children[0]; projectLayer.removeChild(c); c.destroy({ children: true }); }
+  data.members.forEach((m, i) => actors.set(m.model_id, makeActor(m, i)));
+  buildTranscript();
+  buildMarkers();
+  $("scrub").max = String(data.events.length - 1);
+  seekTo(-1);
+  $("playBtn").textContent = "▶ Play";
+}
+async function loadEpisodes() {
+  const list = await fetchJson(["/data/episodes.json", "/api/replay/episodes"]);
+  const sel = $("episodeSel");
+  sel.innerHTML = "";
+  for (const e of list) {
+    const o = document.createElement("option");
+    o.value = e.key;
+    o.textContent = `${e.label} · pop ${e.population_change >= 0 ? "+" : ""}${e.population_change} · sustainable ${e.sustainable_growth_pass ? "PASS" : "—"}`;
+    sel.appendChild(o);
+  }
+  const params = new URLSearchParams(location.search);
+  const want = params.get("episode");
+  if (want && [...sel.options].some(o => o.value === want)) sel.value = want;
+  if (list.length) await loadEpisode(sel.value);
+  return list;
+}
+
+/* ---------------- walk-cycle ticker ---------------- */
+let lastNow = performance.now();
+app.ticker.add((ticker) => {
+  const dt = Math.min(0.05, ticker.deltaMS / 1000);
+  const t = performance.now();
+  void lastNow; void t;
+  for (const a of actors.values()) {
+    const p = a.container.position;
+    const moved = a.moving ? 1 : 0;
+    if (moved) {
+      a.phase += dt * 9;
+      a.sprite.texture = Math.sin(a.phase) > 0 ? a.tex0 : a.tex1;
+      a.sprite.position.y = -Math.abs(Math.sin(a.phase)) * 3;
+      a.sprite.scale.x = a.face * 1.125;
+    } else {
+      a.sprite.position.y = Math.sin(t / 700 + a.phase) * 1.2;
+    }
+  }
+  wanderCitizens(dt);
+});
+
+/* ---------------- controls ---------------- */
+$("playBtn").addEventListener("click", () => {
+  if (!replay) return;
+  if (playing) { setPlaying(false); return; }
+  if (replay.phase === "done" || currentIdx >= replay.data.events.length - 1) seekTo(-1);
+  setPlaying(true);
+});
+$("prevBtn").addEventListener("click", () => seekTo(Math.max(-1, currentIdx - 1)));
+$("nextBtn").addEventListener("click", () => seekTo(Math.min(replay.data.events.length - 1, currentIdx + 1)));
+$("restartBtn").addEventListener("click", () => seekTo(-1));
+$("episodeSel").addEventListener("change", (e) => loadEpisode(e.target.value));
+$("scrub").addEventListener("input", (e) => seekTo(parseInt(e.target.value, 10)));
+window.addEventListener("keydown", (e) => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" && e.key !== " " && tag !== "select") { /* allow arrows in scrubber */ }
+  if (e.code === "Space" && tag !== "button" && tag !== "select" && tag !== "input") { e.preventDefault(); $("playBtn").click(); }
+  else if (e.key === "ArrowRight" && tag !== "select") seekTo(Math.min(replay.data.events.length - 1, currentIdx + 1));
+  else if (e.key === "ArrowLeft" && tag !== "select") seekTo(Math.max(-1, currentIdx - 1));
+  else if (e.key === "Home") seekTo(-1);
+});
+
+/* Small inspect hook for automated QA (read-only state snapshot). */
+window.__replayQA = {
+  seekTo,
+  getState: () => ({
+    idx: currentIdx,
+    playing,
+    phase: replay ? replay.phase : null,
+    scrub: $("scrub").value,
+    timecode: $("timecode").textContent,
+    who: $("subWho").textContent,
+    meta: $("subMeta").textContent,
+    line: $("subLine").textContent,
+    subtitleVisible: $("subtitle").style.display,
+    stats: { round: $("stRound").textContent, pop: $("stPop").textContent, treasury: $("stTreasury").textContent },
+    actors: [...actors.values()].map(a => ({
+      id: a.model_id, role: a.role, x: Math.round(a.container.x), y: Math.round(a.container.y),
+      moving: a.moving, bubble: a.bubble.visible,
+    })),
+  }),
+};
+
+/* ---------------- boot ---------------- */
+// Scene graphics must be UNDER project/actor layers (they were created
+// empty at init; re-add them on top after building the static scene).
+world.removeChild(projectLayer, actorLayer);
+buildScene();
+world.addChild(projectLayer, actorLayer);
+makeCitizens();
+await loadEpisodes();
+const bootParams = new URLSearchParams(location.search);
+if (bootParams.get("demo") === "replay" && replay) {
+  const firstTrace = replay.data.events.findIndex(e => e.kind === "trace");
+  if (firstTrace >= 0) seekTo(firstTrace);
+} else if (bootParams.get("play") === "1" && replay) {
+  setPlaying(true);
+}
+</script>
+</body>
+</html>

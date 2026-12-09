@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "city-that-forgets"
+version = "0.1.0"
+description = "Deterministic civic-operations benchmark for tool-using agents"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "City That Forgets contributors" }]
+dependencies = []
+
+[project.scripts]
+city-forgets = "city_forgets.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+runs/*
+!runs/council.jsonl
+!runs/council-role-sweep-20261208.jsonl
+!runs/council-role-sweep-20261208-summary.json
+!runs/opencode-go.jsonl
