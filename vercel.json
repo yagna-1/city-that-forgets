@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "rootDirectory": "pixel-game",
-  "cleanUrls": true
+  "rewrites": [
+    { "source": "/", "destination": "/pixel-game/index.html" },
+    { "source": "/vendor/:path*", "destination": "/pixel-game/vendor/:path*" },
+    { "source": "/data/:path*", "destination": "/pixel-game/data/:path*" }
+  ]
 }
