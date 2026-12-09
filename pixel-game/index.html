@@ -847,9 +847,38 @@ async function performEvent(i, token) {
   await Promise.all(homes);
   return token === playToken;
 }
+async function settleCurrentActorsHome(token) {
+  // After a seek, the current event's speaker (and addressed recipient) are
+  // standing at the podium/pad. Before the next event plays, send them home
+  //first — otherwise they stay stranded at that building while the timeline
+  // has already moved on. No-op during uninterrupted playback (already home).
+  const ev = currentIdx >= 0 ? replay.data.events[currentIdx] : null;
+  if (!ev) return true;
+  let speaker = ev.model_id && actors.has(ev.model_id) ? actors.get(ev.model_id) : null;
+  if (!speaker && ev.kind === "project") {
+    const first = (ev.contributors || []).find(c => actors.has(c));
+    speaker = first ? actors.get(first) : null;
+  }
+  const jobs = [];
+  const sendHome = (a) => {
+    if (!a) return;
+    if (Math.hypot(a.container.x - a.home.x, a.container.y - a.home.y) > 5) {
+      a.hideBubble();
+      jobs.push(walkAlong(a, pathTo({ x: a.container.x, y: a.container.y }, a.home), token));
+    }
+  };
+  sendHome(speaker);
+  if (ev.kind === "trace" && ev.to && ev.to !== "all" && actors.has(ev.to)) sendHome(actors.get(ev.to));
+  if (!jobs.length) return true;
+  const res = await Promise.all(jobs);
+  if (speaker) setDimOthers(null);
+  return token === playToken && res.every(Boolean);
+}
 async function playLoop(token) {
   while (playing && token === playToken) {
     if (currentIdx + 1 >= replay.data.events.length) { finishReplay(); break; }
+    const settled = await settleCurrentActorsHome(token);
+    if (!settled) break;
     const ok = await performEvent(currentIdx + 1, token);
     if (!ok) break;
   }
