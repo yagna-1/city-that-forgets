@@ -77,6 +77,7 @@ class TestReplayHttp(unittest.TestCase):
             self.assertNotIn("Live game", html)
             self.assertNotIn("WASD", html)
             self.assertIn("/_vercel/insights/script.js", html)
+            self.assertIn('property="og:image"', html)
 
             # Static export (what Vercel serves) must match the API summaries.
             with urllib.request.urlopen(base + "/data/episodes.json", timeout=10) as r:
