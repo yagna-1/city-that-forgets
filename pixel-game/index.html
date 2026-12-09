@@ -6,6 +6,12 @@
 <title>The City That Forgets — Council Replay</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Fira+Sans:wght@400;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<!-- Vercel Web Analytics (cookieless visitor + custom-event tracking) -->
+<script>
+  window.vaq = window.vaq || [];
+  window.vaq.push(["beforeSend", function (event) { return event; }]);
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <style>
   :root{
     --ink:#10131a; --panel:#171c28; --panel2:#1e2536; --line:#39445f;
@@ -520,6 +526,12 @@ function tweenPromise(tw) {
 function killAllMotion() {
   for (const tw of activeTweens) { try { tw.kill(); } catch (e) {} }
   activeTweens.clear();
+  // A killed walk must never leave a "moving" flag (and legs) running in place.
+  for (const a of actors.values()) {
+    a.moving = false;
+    a.sprite.texture = a.tex0;
+    a.sprite.position.y = 0;
+  }
   for (const r of pendingResolvers) { try { r(false); } catch (e) {} }
   pendingResolvers.clear();
   gsap.killTweensOf(world);
@@ -547,7 +559,7 @@ function walkAlong(actor, points, token) {
         x: p.x, y: p.y, duration: dur, ease: "power1.inOut",
         onUpdate: () => { actor.sprite.scale.x = actor.face * Math.abs(actor.sprite.scale.x) || actor.face; },
       }));
-      return tweenPromise(tw).then((done) => { if (done) actor.moving = false; return done && token === playToken; });
+      return tweenPromise(tw).then((done) => { actor.moving = false; return done && token === playToken; });
     });
   }
   return chain;
@@ -671,6 +683,12 @@ let playing = false;
 let currentIdx = -1;
 let appliedRound = -1;
 const $ = (id) => document.getElementById(id);
+function trackEvent(name, data) {
+  try {
+    window.vaq = window.vaq || [];
+    window.vaq.push(["event", { name, data: data || {} }]);
+  } catch (e) { /* analytics must never break playback */ }
+}
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function targetFor(ev, body) {
@@ -684,9 +702,11 @@ function targetFor(ev, body) {
   }
   return { x: PODIUM.x, y: PODIUM.y };
 }
-function applyRoundHud(rnd) {
+function applyRoundHud(rnd, atEnd) {
   const hist = replay.data.history;
-  const entry = hist[Math.max(0, Math.min(rnd <= 0 ? 0 : rnd - 1, hist.length - 1))] || {};
+  const entry = atEnd
+    ? (hist[hist.length - 1] || {})
+    : (hist[Math.max(0, Math.min(rnd <= 0 ? 0 : rnd - 1, hist.length - 1))] || {});
   appliedRound = rnd;
   $("stRound").textContent = `${rnd}/${replay.data.rounds}`;
   $("stPop").textContent = entry.population ?? "—";
@@ -837,6 +857,7 @@ async function playLoop(token) {
 function setPlaying(on) {
   playing = on;
   $("playBtn").textContent = on ? "⏸ Pause" : "▶ Play";
+  if (on) trackEvent("replay_play", { episode: replay.data.key, speed: replaySpeed() });
   if (on) {
     if (replay.phase === "done") { seekTo(-1); }
     playLoop(playToken);
@@ -853,6 +874,8 @@ function seekTo(i) {
   currentIdx = i;
   for (const a of actors.values()) {
     a.hideBubble();
+    a.moving = false;
+    a.sprite.position.y = 0;
     a.container.position.set(a.home.x, a.home.y);
     a.sprite.texture = a.tex0;
     a.sprite.scale.x = Math.abs(a.sprite.scale.x);
@@ -864,7 +887,7 @@ function seekTo(i) {
   $("subLine").textContent = "Every spoken line appears here, word for word from the recorded traces — the stage stays completely clear.";
   rebuildProjects(i);
   const ev = i >= 0 ? replay.data.events[i] : null;
-  applyRoundHud(ev ? ev.round : 0);
+  applyRoundHud(ev ? ev.round : 0, i === replay.data.events.length - 1);
   if (ev) {
     let speaker = ev.model_id && actors.has(ev.model_id) ? actors.get(ev.model_id) : null;
     if (!speaker && ev.kind === "project") {
@@ -891,6 +914,15 @@ function seekTo(i) {
         else if (ev.kind === "trace" && ev.action && ev.action.type === "propose") speaker.setBubble("💡 " + full.slice(0, 54) + (full.length > 54 ? "…" : ""));
         else speaker.setBubble("💬 " + full.split(/\s+/).slice(0, 8).join(" ") + "…");
       }
+      // Addressed recipient stands facing the speaker, as in playback.
+      const recipient = (ev.kind === "trace" && ev.to && ev.to !== "all" && actors.has(ev.to)) ? actors.get(ev.to) : null;
+      if (recipient && recipient !== speaker) {
+        const mx = (recipient.home.x + target.x) / 2, my = (recipient.home.y + target.y) / 2;
+        recipient.container.position.set(mx + (mx >= target.x ? 26 : -26), my);
+        recipient.face = target.x >= recipient.container.x ? 1 : -1;
+        recipient.sprite.scale.x = recipient.face * Math.abs(recipient.sprite.scale.x || 1.125);
+        recipient.setBubble("💬");
+      }
       focusCamera(target, 1.16);
     } else {
       showSubtitle("🏛 City log", `round ${ev.round}`, ev.text || "");
@@ -906,8 +938,9 @@ function seekTo(i) {
 function finishReplay() {
   playing = false;
   replay.phase = "done";
+  trackEvent("replay_finished", { episode: replay.data.key, sustainable: replay.data.final.sustainable_growth_pass });
   $("playBtn").textContent = "↺ Replay again";
-  applyRoundHud(replay.data.rounds);
+  applyRoundHud(replay.data.rounds, true);
   const f = replay.data.final;
   showSubtitle("🎬 Replay complete", replay.data.label, "");
   $("subLine").textContent =
@@ -1009,6 +1042,7 @@ async function loadEpisode(key) {
   $("scrub").max = String(data.events.length - 1);
   seekTo(-1);
   $("playBtn").textContent = "▶ Play";
+  trackEvent("episode_selected", { episode: key, seed: data.seed });
 }
 async function loadEpisodes() {
   const list = await fetchJson(["/data/episodes.json", "/api/replay/episodes"]);

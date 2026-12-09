@@ -76,6 +76,7 @@ class TestReplayHttp(unittest.TestCase):
             # Replay-only: no live-game UI or endpoints remain.
             self.assertNotIn("Live game", html)
             self.assertNotIn("WASD", html)
+            self.assertIn("/_vercel/insights/script.js", html)
 
             # Static export (what Vercel serves) must match the API summaries.
             with urllib.request.urlopen(base + "/data/episodes.json", timeout=10) as r:
